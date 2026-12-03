@@ -36,7 +36,7 @@ export const TOOLS: Tool[] = [
   {
     path: "xfa-extractor",
     name: "XFA PDF Extractor",
-    description: "Coming soon.",
+    description: "Extracted in your browser. Files are never sent or saved by this app.",
     icon: FileArchiveIcon,
     component: lazy(() => import("./xfa-extractor/page")),
   },
