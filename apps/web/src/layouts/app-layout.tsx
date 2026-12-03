@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react"
-import { MoonIcon, SunIcon, WrenchIcon } from "lucide-react"
+import { MoonIcon, SunIcon } from "lucide-react"
 import { Link, NavLink, Outlet, useLocation } from "react-router"
 
 import { Button } from "@/components/ui/button"
@@ -24,7 +24,7 @@ export function AppLayout() {
       <header className="border-b">
         <div className={cn("mx-auto flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3", shellWidth)}>
           <Link to="/" className="flex items-center gap-2 font-semibold">
-            <WrenchIcon className="size-4" />
+            <img src="/favicon.svg" alt="" width={16} height={16} className="size-5 shrink-0" />
             {APP_NAME}
           </Link>
           <nav aria-label="Tools" className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
