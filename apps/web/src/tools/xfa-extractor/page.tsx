@@ -9,6 +9,7 @@ import { FileTree } from "./components/file-tree"
 import { XfaPdfViewer, type XfaPdfViewerHandle } from "./components/pdf-viewer"
 import { XmlViewer } from "./components/xml-viewer"
 import { extractXfa, type ExtractedFile } from "./lib/extract-xfa"
+import { findChangedXmlSteps, type XmlStep } from "./lib/xml-focus"
 import { buildTree, buildZip, download } from "./lib/zip"
 
 const PREVIEW_LIMIT = 200_000
@@ -26,6 +27,32 @@ function defaultSelection(files: ExtractedFile[]) {
   )
 }
 
+function fileText(file: ExtractedFile | undefined) {
+  if (!file) return ""
+  const text = new TextDecoder().decode(file.data.subarray(0, PREVIEW_LIMIT))
+  return file.data.length > PREVIEW_LIMIT ? `${text}\n\n… preview truncated …` : text
+}
+
+function locateUpdatedXml(previous: ExtractedFile[], next: ExtractedFile[], selected: string) {
+  const preferred = [
+    selected,
+    ...next
+      .filter((file) => file.path.endsWith("data/data.xml") || /datasets[^/]*\.xml$/i.test(file.path))
+      .map((file) => file.path),
+  ]
+  const seen = new Set<string>()
+  for (const path of preferred) {
+    if (!path || seen.has(path)) continue
+    seen.add(path)
+    const steps = findChangedXmlSteps(
+      fileText(previous.find((file) => file.path === path)),
+      fileText(next.find((file) => file.path === path)),
+    )
+    if (steps) return { path, steps }
+  }
+  return null
+}
+
 export default function XfaExtractorPage() {
   const [fileName, setFileName] = useState("")
   const [files, setFiles] = useState<ExtractedFile[] | null>(null)
@@ -38,8 +65,13 @@ export default function XfaExtractorPage() {
   const [treeCollapsed, setTreeCollapsed] = useState(false)
   const [pdfCollapsed, setPdfCollapsed] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [xmlFocus, setXmlFocus] = useState<{ path: string; steps: XmlStep[]; token: number } | null>(null)
 
   const pdfRef = useRef<XfaPdfViewerHandle>(null)
+  const filesRef = useRef(files)
+  const selectedRef = useRef(selected)
+  filesRef.current = files
+  selectedRef.current = selected
   const syncGeneration = useRef(0)
   const syncTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -57,8 +89,18 @@ export default function XfaExtractorPage() {
     try {
       const saved = await pdfRef.current?.saveDocument()
       if (!saved || generation !== syncGeneration.current) return
+      const previous = filesRef.current ?? []
       const result = await extractXfa(saved, fileName)
+      const located = locateUpdatedXml(previous, result.files, selectedRef.current)
       setFiles(result.files)
+      if (located) {
+        setSelected(located.path)
+        setXmlFocus((current) => ({
+          path: located.path,
+          steps: located.steps,
+          token: (current?.token ?? 0) + 1,
+        }))
+      }
     } catch {
       /* keep last good extract on transient save failures */
     } finally {
@@ -80,6 +122,7 @@ export default function XfaExtractorPage() {
     setFiles(null)
     setSelected("")
     setViewerBytes(null)
+    setXmlFocus(null)
     setFileName(file.name)
     clearTimeout(syncTimer.current)
     syncGeneration.current += 1
@@ -204,7 +247,11 @@ export default function XfaExtractorPage() {
                 <span className="text-sm font-medium">XML</span>
               </div>
               <div className="min-h-0 flex-1 p-2">
-                <XmlViewer source={preview} />
+                <XmlViewer
+                  source={preview}
+                  focusSteps={xmlFocus?.path === selected ? xmlFocus.steps : null}
+                  focusToken={xmlFocus?.path === selected ? xmlFocus.token : 0}
+                />
               </div>
             </div>
           </div>
