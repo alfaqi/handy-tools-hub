@@ -12,6 +12,8 @@ export interface Tool {
   name: string;
   description: string;
   icon: LucideIcon;
+  /** Use a wider page shell (e.g. multi-pane tools). */
+  wide?: boolean;
   /** Loaded on demand, so one tool's dependencies don't slow down the others. */
   component: LazyExoticComponent<ComponentType>;
 }
@@ -38,6 +40,7 @@ export const TOOLS: Tool[] = [
     name: "XFA PDF Extractor",
     description: "Extracted in your browser. Files are never sent or saved by this app.",
     icon: FileArchiveIcon,
+    wide: true,
     component: lazy(() => import("./xfa-extractor/page")),
   },
 ];

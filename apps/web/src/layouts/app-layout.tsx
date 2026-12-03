@@ -13,6 +13,7 @@ export function AppLayout() {
   const { theme, toggleTheme } = useTheme()
   const { pathname } = useLocation()
   const tool = TOOLS.find(({ path }) => pathname.replace(/^\/|\/$/g, "") === path)
+  const shellWidth = tool?.wide ? "max-w-[min(96rem,100%)]" : "max-w-5xl"
 
   useEffect(() => {
     document.title = tool ? `${tool.name} · ${APP_NAME}` : APP_NAME
@@ -21,7 +22,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <div className={cn("mx-auto flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3", shellWidth)}>
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <WrenchIcon className="size-4" />
             {APP_NAME}
@@ -54,7 +55,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8">
+      <main className={cn("mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-8", shellWidth)}>
         {tool && (
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{tool.name}</h1>

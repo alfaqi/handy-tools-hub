@@ -1,15 +1,30 @@
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { DownloadIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { CollapsiblePane } from "./components/collapsible-pane"
 import { FileTree } from "./components/file-tree"
+import { XfaPdfViewer, type XfaPdfViewerHandle } from "./components/pdf-viewer"
 import { XmlViewer } from "./components/xml-viewer"
 import { extractXfa, type ExtractedFile } from "./lib/extract-xfa"
 import { buildTree, buildZip, download } from "./lib/zip"
 
 const PREVIEW_LIMIT = 200_000
+const SYNC_DEBOUNCE_MS = 200
+
+function isPdfBytes(bytes: Uint8Array) {
+  return new TextDecoder().decode(bytes.subarray(0, 1024)).includes("%PDF-")
+}
+
+function defaultSelection(files: ExtractedFile[]) {
+  return (
+    files.find((entry) => entry.path.endsWith("data/data.xml"))?.path ??
+    files.find((entry) => entry.path.endsWith("template.xml"))?.path ??
+    ""
+  )
+}
 
 export default function XfaExtractorPage() {
   const [fileName, setFileName] = useState("")
@@ -18,6 +33,15 @@ export default function XfaExtractorPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [dragging, setDragging] = useState(false)
+  const [viewerBytes, setViewerBytes] = useState<Uint8Array | null>(null)
+  const [viewerSession, setViewerSession] = useState(0)
+  const [treeCollapsed, setTreeCollapsed] = useState(false)
+  const [pdfCollapsed, setPdfCollapsed] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+
+  const pdfRef = useRef<XfaPdfViewerHandle>(null)
+  const syncGeneration = useRef(0)
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const tree = useMemo(() => (files ? buildTree(files) : []), [files])
   const preview = useMemo(() => {
@@ -27,18 +51,48 @@ export default function XfaExtractorPage() {
     return file.data.length > PREVIEW_LIMIT ? `${text}\n\n… preview truncated …` : text
   }, [files, selected])
 
+  const syncFromPdf = useCallback(async () => {
+    const generation = ++syncGeneration.current
+    setSyncing(true)
+    try {
+      const saved = await pdfRef.current?.saveDocument()
+      if (!saved || generation !== syncGeneration.current) return
+      const result = await extractXfa(saved, fileName)
+      setFiles(result.files)
+    } catch {
+      /* keep last good extract on transient save failures */
+    } finally {
+      if (generation === syncGeneration.current) setSyncing(false)
+    }
+  }, [fileName])
+
+  const handleFieldChange = useCallback(() => {
+    clearTimeout(syncTimer.current)
+    syncTimer.current = setTimeout(() => {
+      void syncFromPdf()
+    }, SYNC_DEBOUNCE_MS)
+  }, [syncFromPdf])
+
   async function handleFile(file?: File) {
     if (!file) return
     setBusy(true)
     setError("")
     setFiles(null)
     setSelected("")
+    setViewerBytes(null)
     setFileName(file.name)
+    clearTimeout(syncTimer.current)
+    syncGeneration.current += 1
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       const result = await extractXfa(bytes, file.name)
       setFiles(result.files)
-      setSelected(result.files.find((entry) => entry.path.endsWith("template.xml"))?.path ?? "")
+      setSelected(defaultSelection(result.files) ?? "")
+      if (isPdfBytes(bytes)) {
+        setViewerBytes(bytes)
+        setViewerSession((value) => value + 1)
+        setPdfCollapsed(false)
+      }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Unknown error"
       setError(`Could not read this file: ${message}`)
@@ -52,6 +106,8 @@ export default function XfaExtractorPage() {
     const base = files[0]?.path.split("/")[0] ?? "xfa"
     download(await buildZip(files), `${base}-xfa.zip`)
   }
+
+  const showPdfPane = Boolean(viewerBytes?.length)
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -105,17 +161,52 @@ export default function XfaExtractorPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               {files.length} {files.length === 1 ? "file" : "files"} extracted
+              {syncing ? " · syncing XML…" : ""}
             </p>
             <Button onClick={() => void handleExport()}>
               <DownloadIcon />
               Download ZIP
             </Button>
           </div>
-          <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <div className="max-h-[32rem] overflow-auto rounded-xl border">
-              <FileTree tree={tree} selected={selected} onSelect={setSelected} />
+
+          <div className="flex h-[calc(100svh-14rem)] min-h-96 flex-col gap-2 lg:flex-row">
+            <CollapsiblePane
+              title="Files"
+              collapsed={treeCollapsed}
+              onCollapsedChange={setTreeCollapsed}
+              side="start"
+              className={cn(!treeCollapsed && "w-full lg:w-72 xl:w-80")}
+            >
+              <div className="h-full overflow-auto">
+                <FileTree tree={tree} selected={selected} onSelect={setSelected} />
+              </div>
+            </CollapsiblePane>
+
+            {showPdfPane && viewerBytes && (
+              <CollapsiblePane
+                title="Live PDF"
+                collapsed={pdfCollapsed}
+                onCollapsedChange={setPdfCollapsed}
+                side="middle"
+                className={cn(!pdfCollapsed && "w-full lg:w-[28rem] xl:w-[32rem]")}
+              >
+                <XfaPdfViewer
+                  key={viewerSession}
+                  ref={pdfRef}
+                  bytes={viewerBytes}
+                  onFieldChange={handleFieldChange}
+                />
+              </CollapsiblePane>
+            )}
+
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border bg-card">
+              <div className="shrink-0 border-b px-3 py-1.5">
+                <span className="text-sm font-medium">XML</span>
+              </div>
+              <div className="min-h-0 flex-1 p-2">
+                <XmlViewer source={preview} />
+              </div>
             </div>
-            <XmlViewer source={preview} />
           </div>
         </>
       )}
