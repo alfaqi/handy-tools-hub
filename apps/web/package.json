@@ -15,6 +15,7 @@
     "lucide-react": "^0.544.0",
     "radix-ui": "^1.4.3",
     "react": "^19.2.7",
+    "react-diff-viewer-continued": "^4.4.0",
     "react-dom": "^19.2.7",
     "react-router": "^8.0.0",
     "tailwind-merge": "^3.3.0"
