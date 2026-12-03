@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { CheckIcon, CopyIcon, RefreshCwIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
+import { QrCodeDialog } from "./qr-code-dialog"
 import { StrengthMeter } from "./strength-meter"
 import {
   AMBIGUOUS_CHARACTERS,
@@ -36,6 +37,7 @@ export function PasswordGenerator() {
   const [password, setPassword] = useState(() => generatePassword(options))
   // Holds what the user is typing; null means "show the current length".
   const [lengthDraft, setLengthDraft] = useState<string | null>(null)
+  const [symbolsVisible, setSymbolsVisible] = useState(false)
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle")
   const resetTimer = useRef<number | undefined>(undefined)
 
@@ -91,16 +93,19 @@ export function PasswordGenerator() {
     <Card>
       <CardContent className="flex flex-col gap-6">
         <div className="flex flex-col gap-3">
-          <output
-            aria-label="Generated password"
-            className="block max-h-44 min-h-14 overflow-y-auto rounded-md border bg-muted/50 p-3 font-mono text-lg leading-relaxed break-all select-all"
-          >
-            {password || (
-              <span className="font-sans text-sm text-muted-foreground">
-                No characters available. Add a symbol or enable another type.
-              </span>
-            )}
-          </output>
+          <div className="flex gap-2">
+            <output
+              aria-label="Generated password"
+              className="block max-h-44 min-w-0 flex-1 min-h-14 overflow-y-auto rounded-md border bg-muted/50 p-3 font-mono text-lg leading-relaxed break-all select-all"
+            >
+              {password || (
+                <span className="font-sans text-sm text-muted-foreground">
+                  No characters available. Add an allowed symbol or enable another type.
+                </span>
+              )}
+            </output>
+            <QrCodeDialog password={password} />
+          </div>
 
           <StrengthMeter entropy={calculateEntropy(options)} />
 
@@ -173,18 +178,33 @@ export function PasswordGenerator() {
                   checked={options.types[type]}
                   // At least one type has to stay enabled.
                   disabled={options.types[type] && enabledCount === 1}
-                  onCheckedChange={(checked) =>
+                  onCheckedChange={(checked) => {
+                    // The symbol list starts hidden each time symbols are selected.
+                    if (type === "symbols") setSymbolsVisible(false)
                     updateOptions({ types: { ...options.types, [type]: checked === true } })
-                  }
+                  }}
                 />
                 <Label htmlFor={type}>{TYPE_LABELS[type]}</Label>
+                {type === "symbols" && options.types.symbols && (
+                  <Button
+                    variant="ghost"
+                    className="-my-1.5 h-7 px-2 text-xs"
+                    onClick={() => setSymbolsVisible((visible) => !visible)}
+                    aria-expanded={symbolsVisible}
+                    aria-controls="allowed-symbols"
+                    aria-label={symbolsVisible ? "Hide allowed symbols" : "Show allowed symbols"}
+                  >
+                    {symbolsVisible ? <EyeOffIcon /> : <EyeIcon />}
+                    {symbolsVisible ? "Hide" : "Show"}
+                  </Button>
+                )}
               </div>
             ))}
           </div>
         </fieldset>
 
-        {options.types.symbols && (
-          <div className="flex flex-col gap-2">
+        {options.types.symbols && symbolsVisible && (
+          <div id="allowed-symbols" className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="custom-symbols">Allowed symbols</Label>
               <Button
