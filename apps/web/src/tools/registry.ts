@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
-import { KeyRoundIcon, type LucideIcon } from "lucide-react";
+import { DiffIcon, KeyRoundIcon, type LucideIcon } from "lucide-react";
 
 export interface Tool {
   /** URL segment, without a leading slash. */
@@ -13,6 +13,13 @@ export interface Tool {
 
 /** To add a tool, add its page under `src/tools/` and an entry here. */
 export const TOOLS: Tool[] = [
+  {
+    path: "simple-text-diff",
+    name: "Simple Text Diff",
+    description: "Compared in your browser. Text is never sent or saved by this app.",
+    icon: DiffIcon,
+    component: lazy(() => import("./simple-text-diff/page")),
+  },
   {
     path: "password-generator",
     name: "Password Generator",
