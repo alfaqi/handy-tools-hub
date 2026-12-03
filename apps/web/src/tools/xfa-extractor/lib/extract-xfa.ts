@@ -10,6 +10,9 @@ import {
   decodePDFRawStream,
 } from "pdf-lib"
 
+import { readPdfPacketsWithPdfJs } from "./extract-xfa-pdfjs"
+import { splitXdp } from "./xdp-split"
+
 const encoder = new TextEncoder()
 const decoder = new TextDecoder("utf-8")
 
@@ -34,19 +37,6 @@ function safeName(name: string) {
 function parseXml(text: string) {
   const doc = new DOMParser().parseFromString(text, "application/xml")
   return doc.getElementsByTagName("parsererror").length ? null : doc
-}
-
-/** A single XDP document becomes one packet per top-level child element. */
-function splitXdp(bytes: Uint8Array): Packet[] {
-  const doc = parseXml(decoder.decode(bytes))
-  if (!doc) return [{ name: "xdp", bytes }]
-  const serializer = new XMLSerializer()
-  return Array.from(doc.documentElement.children).map((element) => ({
-    name: element.localName,
-    bytes: encoder.encode(
-      `<?xml version="1.0" encoding="UTF-8"?>\n${serializer.serializeToString(element)}`,
-    ),
-  }))
 }
 
 /**
@@ -107,6 +97,9 @@ export async function extractXfa(bytes: Uint8Array, fileName: string) {
   let singleStream = false
   if (isPdf) {
     ;({ packets, singleStream } = await readPdfPackets(bytes))
+    if (!packets.length) {
+      ;({ packets, singleStream } = await readPdfPacketsWithPdfJs(bytes))
+    }
   } else {
     packets = splitXdp(bytes)
     singleStream = true

@@ -125,7 +125,7 @@ function plainText(source: string) {
 export function XmlViewer({ source }: { source: string }) {
   if (!source) {
     return (
-      <div className="flex max-h-[32rem] min-h-64 items-center justify-center rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
+      <div className="flex h-full min-h-48 items-center justify-center rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
         Select a file to preview it.
       </div>
     )
@@ -136,14 +136,14 @@ export function XmlViewer({ source }: { source: string }) {
 
   if (!xml) {
     return (
-      <pre className="max-h-[32rem] min-h-64 overflow-auto rounded-xl border bg-muted/30 p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
+      <pre className="h-full min-h-48 overflow-auto rounded-xl border bg-muted/30 p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
         {plainText(source)}
       </pre>
     )
   }
 
   return (
-    <div className="max-h-[32rem] min-h-64 overflow-auto rounded-xl border bg-muted/30 p-3 font-mono text-xs leading-6">
+    <div className="h-full min-h-48 overflow-auto rounded-xl border bg-muted/30 p-3 font-mono text-xs leading-6">
       <ElementView element={doc.documentElement} depth={0} />
     </div>
   )
