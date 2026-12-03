@@ -1,0 +1,16 @@
+{
+  "name": "handy-tools-hub",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @handy-tools-hub/web",
+    "build": "npm run build --workspaces --if-present",
+    "preview": "npm run preview -w @handy-tools-hub/web",
+    "test": "npm run test --workspaces --if-present"
+  }
+}
