@@ -1,7 +1,8 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import type { XmlStep } from "../lib/xml-focus"
 
 const tagClass = "text-sky-700 dark:text-sky-300"
 const nameClass = "text-amber-700 dark:text-amber-300"
@@ -47,16 +48,43 @@ function CloseTag({ name }: { name: string }) {
   )
 }
 
-function ElementView({ element, depth }: { element: Element; depth: number }) {
+function ElementView({
+  element,
+  depth,
+  focusSteps,
+  focusToken,
+}: {
+  element: Element
+  depth: number
+  focusSteps: XmlStep[] | null
+  focusToken: number
+}) {
   const children = meaningfulChildren(element)
   const onlyText = children.length === 1 && children[0]?.nodeType === Node.TEXT_NODE
   const inline = children.length === 0 || (onlyText && (children[0]?.textContent?.trim().length ?? 0) <= 80)
-  const [open, setOpen] = useState(depth < 2)
+  const isTarget = focusSteps !== null && focusSteps.length === 0
+  const [open, setOpen] = useState(depth < 2 || Boolean(focusSteps && focusSteps.length > 0))
+  const rowRef = useRef<HTMLDivElement>(null)
   const pad = { paddingLeft: depth * 16 }
+  const highlight = isTarget && "rounded-sm bg-amber-200/80 ring-1 ring-amber-500 dark:bg-amber-400/20"
+
+  useEffect(() => {
+    if (focusSteps && focusSteps.length > 0) setOpen(true)
+  }, [focusToken, focusSteps])
+
+  useEffect(() => {
+    if (!isTarget || !rowRef.current) return
+    const scroller = rowRef.current.closest("[data-xml-scroll]")
+    if (!(scroller instanceof HTMLElement)) return
+    const scrollerRect = scroller.getBoundingClientRect()
+    const rowRect = rowRef.current.getBoundingClientRect()
+    const top = rowRect.top - scrollerRect.top + scroller.scrollTop - scroller.clientHeight / 2 + rowRect.height / 2
+    scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" })
+  }, [focusToken, isTarget])
 
   if (inline) {
     return (
-      <div style={pad} className="break-all">
+      <div ref={rowRef} style={pad} className={cn("break-all", highlight)}>
         <OpenTag element={element} close={children.length === 0 ? "empty" : "open"} />
         {onlyText && <span>{children[0]?.textContent?.trim()}</span>}
         {children.length > 0 && <CloseTag name={element.tagName} />}
@@ -65,7 +93,7 @@ function ElementView({ element, depth }: { element: Element; depth: number }) {
   }
 
   return (
-    <div style={pad}>
+    <div ref={rowRef} style={pad} className={cn(highlight)}>
       <button
         type="button"
         aria-expanded={open}
@@ -87,7 +115,13 @@ function ElementView({ element, depth }: { element: Element; depth: number }) {
           {open && (
         <>
           {children.map((node, index) => (
-            <XmlNode key={index} node={node} depth={depth + 1} />
+            <XmlNode
+              key={index}
+              node={node}
+              depth={depth + 1}
+              focusSteps={focusStepsForChild(node, children, focusSteps)}
+              focusToken={focusToken}
+            />
           ))}
           <div className="break-all pl-[1.125rem]">
             <CloseTag name={element.tagName} />
@@ -98,8 +132,28 @@ function ElementView({ element, depth }: { element: Element; depth: number }) {
   )
 }
 
-function XmlNode({ node, depth }: { node: ChildNode; depth: number }) {
-  if (node instanceof Element) return <ElementView element={node} depth={depth} />
+function focusStepsForChild(node: ChildNode, siblings: ChildNode[], focusSteps: XmlStep[] | null) {
+  if (!(node instanceof Element) || !focusSteps?.length) return null
+  const [head, ...rest] = focusSteps
+  if (node.localName !== head.tag) return null
+  const index = siblings.filter((sibling) => sibling instanceof Element && sibling.localName === node.localName).indexOf(node)
+  return index === head.index ? rest : null
+}
+
+function XmlNode({
+  node,
+  depth,
+  focusSteps,
+  focusToken,
+}: {
+  node: ChildNode
+  depth: number
+  focusSteps: XmlStep[] | null
+  focusToken: number
+}) {
+  if (node instanceof Element) {
+    return <ElementView element={node} depth={depth} focusSteps={focusSteps} focusToken={focusToken} />
+  }
   if (node.nodeType === Node.COMMENT_NODE) {
     return (
       <div style={{ paddingLeft: depth * 16 }} className={cn("break-all", punctClass)}>
@@ -122,7 +176,15 @@ function plainText(source: string) {
   }
 }
 
-export function XmlViewer({ source }: { source: string }) {
+export function XmlViewer({
+  source,
+  focusSteps = null,
+  focusToken = 0,
+}: {
+  source: string
+  focusSteps?: XmlStep[] | null
+  focusToken?: number
+}) {
   if (!source) {
     return (
       <div className="flex h-full min-h-48 items-center justify-center rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
@@ -143,8 +205,8 @@ export function XmlViewer({ source }: { source: string }) {
   }
 
   return (
-    <div className="h-full min-h-48 overflow-auto rounded-xl border bg-muted/30 p-3 font-mono text-xs leading-6">
-      <ElementView element={doc.documentElement} depth={0} />
+    <div data-xml-scroll className="h-full min-h-48 overflow-auto rounded-xl border bg-muted/30 p-3 font-mono text-xs leading-6">
+      <ElementView element={doc.documentElement} depth={0} focusSteps={focusSteps} focusToken={focusToken} />
     </div>
   )
 }
