@@ -4,8 +4,9 @@ A collection of small tools in one web app, built with React, TypeScript, Tailwi
 
 | Route                 | Tool                                                        |
 | --------------------- | ----------------------------------------------------------- |
-| `/simple-text-diff`   | [Simple Text Diff](apps/web/src/tools/simple-text-diff)     |
-| `/password-generator` | [Password Generator](apps/web/src/tools/password-generator) |
+| `/simple-text-diff`   | [Simple Text Diff](apps/web/src/tools/simple-text-diff)           |
+| `/password-generator` | [Password Generator](apps/web/src/tools/password-generator)       |
+| `/xfa-extractor`      | [XFA PDF Extractor](apps/web/src/tools/xfa-extractor) (placeholder, coming soon) |
 
 The password generator and simple text diff run entirely in the browser.
 
