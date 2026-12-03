@@ -1,5 +1,10 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
-import { DiffIcon, KeyRoundIcon, type LucideIcon } from "lucide-react";
+import {
+  DiffIcon,
+  FileArchiveIcon,
+  KeyRoundIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 export interface Tool {
   /** URL segment, without a leading slash. */
@@ -27,5 +32,12 @@ export const TOOLS: Tool[] = [
       "Generated in your browser. Passwords are never sent or saved by this app.",
     icon: KeyRoundIcon,
     component: lazy(() => import("./password-generator/page")),
+  },
+  {
+    path: "xfa-extractor",
+    name: "XFA PDF Extractor",
+    description: "Coming soon.",
+    icon: FileArchiveIcon,
+    component: lazy(() => import("./xfa-extractor/page")),
   },
 ];
