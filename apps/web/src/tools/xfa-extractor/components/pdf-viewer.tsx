@@ -150,7 +150,7 @@ export const XfaPdfViewer = forwardRef(function XfaPdfViewer(
       )}
       <div ref={hostRef} className="min-h-0 flex-1 overflow-auto bg-muted/20 p-2" />
       <p className="shrink-0 border-t px-3 py-2 text-xs text-muted-foreground">
-        Live preview uses PDF.js XFA support. Dynamic scripts and some advanced fields may not
+        Dynamic scripts and some advanced fields may not
         render or sync.
       </p>
     </div>
