@@ -1,0 +1,20 @@
+---
+description: Git, code, and documentation conventions for Tools Hub
+alwaysApply: true
+---
+
+# Project conventions
+
+## Git
+
+- Do not change git config, force-push to `main`, or run destructive history commands unless the user asks.
+- Do not commit `pdfs/` or other local-only paths unless the user asks.
+
+## Code
+
+- Smallest correct diff; match style in the file you touch.
+- No unrelated refactors or extra abstractions in the same change.
+
+## Documentation
+
+- Do not add or expand markdown unless the user asks (`.cursor` agent config is the exception).

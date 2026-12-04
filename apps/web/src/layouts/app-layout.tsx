@@ -7,7 +7,7 @@ import { useTheme } from "@/hooks/use-theme"
 import { cn } from "@/lib/utils"
 import { TOOLS } from "@/tools/registry"
 
-const APP_NAME = "Handy Tools Hub"
+const APP_NAME = "Tools Hub"
 
 export function AppLayout() {
   const { theme, toggleTheme } = useTheme()
