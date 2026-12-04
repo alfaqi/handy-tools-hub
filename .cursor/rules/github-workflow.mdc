@@ -1,0 +1,13 @@
+---
+description: GitHub issue, branch, commit, and push workflow
+alwaysApply: true
+---
+
+# GitHub workflow
+
+- Do not use `gh`. Create issues in the browser, and commit and push with git.
+- Do not mention or compare GitHub accounts unless the user asks.
+- When GitHub login is required in the browser, stop and ask the user.
+- Branch from `main`: `{issue-number}-{short-slug}` (e.g. `15-app-metadata`).
+- Confirm issue number with the user if the issue was not created in the open browser.
+- Create the issue and branch, then commit and push, without waiting to be asked. Open a pull request only when the user asks.

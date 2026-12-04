@@ -1,4 +1,4 @@
-# Handy Tools Hub
+# Tools Hub
 
 A collection of small tools in one web app, built with React, TypeScript, Tailwind CSS, shadcn/ui and React Router.
 
